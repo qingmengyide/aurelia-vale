@@ -33,4 +33,4 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 | I | Backpack |
 | Q | Track next active quest |
 
-Screenshot presets: `?shot=menu`, `?shot=world`, `?shot=map`.
+Screenshot presets: `?shot=world` (cover — meadow road ambush, full HUD), `?shot=boss` (Frostpeak Golem fight in the snow), `?shot=map` (full world map with roads and landmarks), `?shot=menu` (hero select).

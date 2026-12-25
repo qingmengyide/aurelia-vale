@@ -468,15 +468,19 @@ function drawEnemy(e,c){const x=e.x-c.x,y=e.y-c.y;
   ctx.fillStyle='#fff';ctx.beginPath();
   ctx.moveTo(x+dir*36,y-22);ctx.lineTo(x+dir*39,y-15);ctx.lineTo(x+dir*32,y-20);ctx.closePath();ctx.fill()}
  else if(e.name==='Frost Golem'){const s=1.9;
-  ctx.fillStyle=flash?'#fff':'#9fc2dc';
+  ctx.fillStyle=flash?'#fff':'#6f9cc0';
   rr2(x-26*s,y-58*s,52*s,52*s,12*s);ctx.fill();
-  ctx.fillStyle=flash?'#fff':'#b9d4e8';rr2(x-17*s,y-84*s,34*s,30*s,9*s);ctx.fill();
+  ctx.strokeStyle='#3d5a74';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='#7ee7ff';ctx.beginPath();ctx.arc(x,y-32*s,9*s,0,7);ctx.fill();
+  ctx.strokeStyle='#2b6d8f';ctx.lineWidth=2.4;ctx.stroke();
+  ctx.fillStyle=flash?'#fff':'#93bcd9';rr2(x-17*s,y-84*s,34*s,30*s,9*s);ctx.fill();
+  ctx.strokeStyle='#3d5a74';ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle='#7ee7ff';ctx.beginPath();
   ctx.arc(x-8*s,y-70*s,4*s,0,7);ctx.arc(x+8*s,y-70*s,4*s,0,7);ctx.fill();
   ctx.fillStyle='#dff4ff';
   for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(x+i*22*s-9*s,y-56*s);
    ctx.lineTo(x+i*22*s,y-92*s-Math.abs(i)*-12);ctx.lineTo(x+i*22*s+9*s,y-56*s);ctx.closePath();ctx.fill()}
-  ctx.fillStyle=flash?'#fff':'#8fb6d4';
+  ctx.fillStyle=flash?'#fff':'#5d84a6';
   rr2(x-46*s,y-52*s+Math.sin(e.phase)*5,17*s,46*s,8*s);ctx.fill();
   rr2(x+29*s,y-52*s-Math.sin(e.phase)*5,17*s,46*s,8*s);ctx.fill();
   text('❄ FROSTPEAK GOLEM ❄',x,y-112*s,17,'#dff4ff','center',true)}
@@ -640,7 +644,8 @@ function drawMinimap(x,y,size,full){
   ctx.quadraticCurveTo(sx((a+cc)/2+60),sy((b+d)/2-40),sx(cc),sy(d));ctx.stroke()}
  for(const lm of LANDMARKS){ctx.fillStyle='#fff';
   ctx.beginPath();ctx.arc(sx(lm.x),sy(lm.y),full?5:3,0,7);ctx.fill();
-  if(full)text(lm.icon+' '+lm.name,sx(lm.x)+10,sy(lm.y),15,'#fff','left',true)}
+  if(full){const lx=sx(lm.x),flip=lx>x+size-200;
+   text(lm.icon+' '+lm.name,flip?lx-10:lx+10,sy(lm.y),15,'#fff',flip?'right':'left',true)}}
  for(const n of NPCS)if(n.quest&&questState[n.quest].status==='avail'){
   ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(sx(n.x),sy(n.y),full?7:4.4,0,7);ctx.fill();
   text('!',sx(n.x),sy(n.y)+.5,full?13:9,'#5d4300','center',true)}
@@ -782,7 +787,7 @@ function frame(ts){
 // ---------- screenshot presets + test hooks ----------
 const params=new URLSearchParams(location.search);
 spawnWorld();
-if(params.get('shot')==='world'||params.get('shot')==='map'){
+if(params.get('shot')==='world'||params.get('shot')==='map'||params.get('shot')==='boss'){
  startGame();
  const cls=CLASSES[G.cls];
  P.level=6;P.xp=140;P.xpNext=260;P.gold=486;P.potions=5;P.hp=cls.hp-24;P.mp=cls.mp-18;
@@ -804,6 +809,32 @@ if(params.get('shot')==='world'||params.get('shot')==='map'){
  G.toast='📜 Bandits on the Road: 4 / 6 — the camp is just east!';
  G.toastT=9;P.combo=5;P.comboT=9;
  if(params.get('shot')==='map'){G.mapOpen=true;P.x=2750;P.y=2050}
+ if(params.get('shot')==='boss'){
+  // Frostpeak summit boss fight: snow terrain, golem, quest tracker, skill burst
+  P.level=9;P.xp=310;P.xpNext=420;P.gold=914;P.potions=4;
+  P.hp=Math.floor(cls.hp*.72);P.mp=Math.floor(cls.mp*.55);
+  P.x=4210;P.y=730;P.face='right';G.dayT=.38;G.weather='Mist';
+  G.kills=41;G.opened=9;G.found=14;
+  questState.q5={status:'active',prog:0};trackedQuest='q5';
+  const golem=enemies.find(e=>e.name==='Frost Golem');
+  golem.x=P.x+185;golem.y=P.y+105;golem.hx=golem.x;golem.hy=golem.y;
+  golem.hp=Math.floor(golem.maxhp*.58);golem.state='chase';golem.dead=false;
+  let adds=0;
+  for(const e of enemies){if(adds>=3)break;
+   if(e.name==='Cave Bat'||e.name==='Whisper Wolf'){
+    e.x=P.x+[-260,330,90][adds];e.y=P.y+[-150,120,190][adds];
+    e.hx=e.x;e.hy=e.y;e.hp=Math.floor(e.maxhp*.7);e.state='chase';adds++}}
+  chests[1].x=P.x-300;chests[1].y=P.y+150;chests[1].opened=false;
+  crystals[1].x=P.x+330;crystals[1].y=P.y+170;crystals[1].taken=false;
+  for(let i=0;i<46;i++){const a=i/46*Math.PI*2,s=90+(i%5)*36;
+   particles.push({x:golem.x,y:golem.y-70,vx:Math.cos(a)*s,vy:Math.sin(a)*s-70,
+    t:0,life:1.6,color:['#7ee7ff','#ffd94d','#ffffff','#b18cff'][i%4],r:3+(i%4)})}
+  floater(golem.x,golem.y-185,'CRIT −86','#ffd94d');
+  floater(golem.x-70,golem.y-150,'❄ SHATTERED','#7ee7ff');
+  floater(P.x,P.y-95,'✨ '+cls.skill+'!','#b18cff');
+  G.toast='🏔 The Frostpeak Golem wakes — break its crystal core!';
+  G.toastT=9;P.combo=8;P.comboT=9;
+ }
 }
 window.__game={G,P,questState,enemies,CLASSES,QUESTS,startGame,attack,skill,interact,
  regionAt,questTargetPos};
